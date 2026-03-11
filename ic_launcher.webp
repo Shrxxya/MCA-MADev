@@ -1,0 +1,10 @@
+package com.example.cia3mca
+
+import android.app.Application
+import com.example.cia3mca.data.TaskDatabase
+import com.example.cia3mca.data.TaskRepository
+
+class TaskManagerApp : Application() {
+    val database by lazy { TaskDatabase.getDatabase(this) }
+    val repository by lazy { TaskRepository(database.taskDao()) }
+}

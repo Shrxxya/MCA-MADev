@@ -1,0 +1,229 @@
+package com.example.cia3mca
+
+import android.app.Activity
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.cia3mca.ui.screens.AddEditTaskScreen
+import com.example.cia3mca.ui.screens.ManageTasksScreen
+import com.example.cia3mca.ui.screens.TaskListScreen
+import com.example.cia3mca.ui.theme.*
+import com.example.cia3mca.viewmodel.TaskViewModel
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            CIA3MCATheme {
+                TaskManagerApp(application = application as TaskManagerApp)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TaskManagerApp(application: TaskManagerApp) {
+    val navController = rememberNavController()
+    val viewModel: TaskViewModel = viewModel(
+        factory = TaskViewModel.Factory(application)
+    )
+    val context = LocalContext.current
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    // Only show scaffold on main screens, not on add/edit
+    val showScaffold = currentRoute == "tasks" || currentRoute == "manage"
+
+    if (showScaffold) {
+        var showMenu by remember { mutableStateOf(false) }
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = BackgroundDark,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = "Task Manager",
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    actions = {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = "Menu",
+                                tint = GoldPrimary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Exit") },
+                                onClick = {
+                                    showMenu = false
+                                    (context as? Activity)?.finish()
+                                }
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = DarkTeal,
+                        titleContentColor = GoldPrimary
+                    )
+                )
+            },
+            bottomBar = {
+                NavigationBar(
+                    containerColor = DarkTeal,
+                    contentColor = TextWhite
+                ) {
+                    NavigationBarItem(
+                        selected = currentRoute == "tasks",
+                        onClick = {
+                            if (currentRoute != "tasks") {
+                                navController.navigate("tasks") {
+                                    popUpTo("tasks") { inclusive = true }
+                                }
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Filled.List,
+                                contentDescription = "Tasks"
+                            )
+                        },
+                        label = { Text("Tasks") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = GoldPrimary,
+                            selectedTextColor = GoldPrimary,
+                            unselectedIconColor = TextGray,
+                            unselectedTextColor = TextGray,
+                            indicatorColor = MediumTeal
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute == "manage",
+                        onClick = {
+                            if (currentRoute != "manage") {
+                                navController.navigate("manage") {
+                                    popUpTo("tasks")
+                                }
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Filled.Build,
+                                contentDescription = "Manage"
+                            )
+                        },
+                        label = { Text("Manage") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = GoldPrimary,
+                            selectedTextColor = GoldPrimary,
+                            unselectedIconColor = TextGray,
+                            unselectedTextColor = TextGray,
+                            indicatorColor = MediumTeal
+                        )
+                    )
+                }
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        navController.navigate("addEdit/-1")
+                    },
+                    containerColor = GoldPrimary,
+                    contentColor = TextDark
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Add Task"
+                    )
+                }
+            }
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = "tasks",
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable("tasks") {
+                    TaskListScreen(
+                        viewModel = viewModel,
+                        onEditTask = { taskId ->
+                            navController.navigate("addEdit/$taskId")
+                        }
+                    )
+                }
+                composable("manage") {
+                    ManageTasksScreen(viewModel = viewModel)
+                }
+                composable(
+                    route = "addEdit/{taskId}",
+                    arguments = listOf(navArgument("taskId") { type = NavType.IntType })
+                ) { backStackEntry ->
+                    val taskId = backStackEntry.arguments?.getInt("taskId")
+                    AddEditTaskScreen(
+                        viewModel = viewModel,
+                        taskId = taskId,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+    } else {
+        NavHost(
+            navController = navController,
+            startDestination = "tasks"
+        ) {
+            composable("tasks") {
+                TaskListScreen(
+                    viewModel = viewModel,
+                    onEditTask = { taskId ->
+                        navController.navigate("addEdit/$taskId")
+                    }
+                )
+            }
+            composable("manage") {
+                ManageTasksScreen(viewModel = viewModel)
+            }
+            composable(
+                route = "addEdit/{taskId}",
+                arguments = listOf(navArgument("taskId") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val taskId = backStackEntry.arguments?.getInt("taskId")
+                AddEditTaskScreen(
+                    viewModel = viewModel,
+                    taskId = taskId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+    }
+}

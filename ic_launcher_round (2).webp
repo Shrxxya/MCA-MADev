@@ -1,0 +1,217 @@
+package com.example.cia3mca.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.cia3mca.data.Task
+import com.example.cia3mca.ui.theme.*
+import com.example.cia3mca.viewmodel.TaskViewModel
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddEditTaskScreen(
+    viewModel: TaskViewModel,
+    taskId: Int?,
+    onNavigateBack: () -> Unit
+) {
+    val isEditing = taskId != null && taskId != -1
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var dueDate by remember { mutableStateOf("") }
+    val datePattern = Regex("""^\d{4}-\d{2}-\d{2}$""")
+    val isDateValid = dueDate.isBlank() || datePattern.matches(dueDate)
+    var isLoading by remember { mutableStateOf(isEditing) }
+    var existingTask by remember { mutableStateOf<Task?>(null) }
+    val scope = rememberCoroutineScope()
+
+    // Load task data if editing
+    LaunchedEffect(taskId) {
+        if (isEditing && taskId != null) {
+            val task = viewModel.getTaskById(taskId)
+            task?.let {
+                title = it.title
+                description = it.description
+                dueDate = it.dueDate
+                existingTask = it
+            }
+            isLoading = false
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (isEditing) "Edit Task" else "Add New Task",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = GoldPrimary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = DarkTeal,
+                    titleContentColor = GoldPrimary
+                )
+            )
+        },
+        containerColor = BackgroundDark
+    ) { padding ->
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = GoldPrimary)
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // Title Field
+                Text(
+                    text = "Task Title",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = GoldLight,
+                    fontWeight = FontWeight.SemiBold
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    placeholder = { Text("Enter task title", color = TextGray.copy(alpha = 0.5f)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoldPrimary,
+                        unfocusedBorderColor = MediumTeal,
+                        focusedTextColor = TextWhite,
+                        unfocusedTextColor = TextWhite,
+                        cursorColor = GoldPrimary
+                    ),
+                    singleLine = true
+                )
+
+                // Description Field
+                Text(
+                    text = "Description",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = GoldLight,
+                    fontWeight = FontWeight.SemiBold
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    placeholder = { Text("Enter task description", color = TextGray.copy(alpha = 0.5f)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoldPrimary,
+                        unfocusedBorderColor = MediumTeal,
+                        focusedTextColor = TextWhite,
+                        unfocusedTextColor = TextWhite,
+                        cursorColor = GoldPrimary
+                    ),
+                    maxLines = 5
+                )
+
+                // Due Date Field
+                Text(
+                    text = "Due Date",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = GoldLight,
+                    fontWeight = FontWeight.SemiBold
+                )
+                OutlinedTextField(
+                    value = dueDate,
+                    onValueChange = { dueDate = it },
+                    placeholder = { Text("e.g., 2026-03-15", color = TextGray.copy(alpha = 0.5f)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = if (!isDateValid) ErrorRed else GoldPrimary,
+                        unfocusedBorderColor = if (!isDateValid) ErrorRed else MediumTeal,
+                        focusedTextColor = TextWhite,
+                        unfocusedTextColor = TextWhite,
+                        cursorColor = GoldPrimary
+                    ),
+                    isError = !isDateValid,
+                    supportingText = if (!isDateValid) {
+                        { Text("Format must be YYYY-MM-DD", color = ErrorRed) }
+                    } else null,
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Save Button
+                Button(
+                    onClick = {
+                        if (title.isNotBlank() && description.isNotBlank() && dueDate.isNotBlank() && datePattern.matches(dueDate)) {
+                            scope.launch {
+                                if (isEditing && existingTask != null) {
+                                    viewModel.updateTask(
+                                        existingTask!!.copy(
+                                            title = title,
+                                            description = description,
+                                            dueDate = dueDate
+                                        )
+                                    )
+                                } else {
+                                    viewModel.insertTask(
+                                        Task(
+                                            title = title,
+                                            description = description,
+                                            dueDate = dueDate
+                                        )
+                                    )
+                                }
+                                onNavigateBack()
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GoldPrimary,
+                        contentColor = TextDark
+                    ),
+                    enabled = title.isNotBlank() && description.isNotBlank() && dueDate.isNotBlank() && datePattern.matches(dueDate)
+                ) {
+                    Text(
+                        text = if (isEditing) "Update Task" else "Save Task",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+package com.example.cia3mca.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Dark Teal palette
+val DarkTeal = Color(0xFF014D4E)
+val MediumTeal = Color(0xFF026566)
+val LightTeal = Color(0xFF037E7F)
+val SurfaceTeal = Color(0xFF012A2B)
+val BackgroundDark = Color(0xFF011E1F)
+
+// Gold accents
+val GoldPrimary = Color(0xFFF7B501)
+val GoldDark = Color(0xFFD99E00)
+val GoldLight = Color(0xFFFFC92E)
+
+// Text
+val TextWhite = Color(0xFFF5F5F5)
+val TextGray = Color(0xFFB0BEC5)
+val TextDark = Color(0xFF263238)
+
+// Status
+val ErrorRed = Color(0xFFEF5350)
+val SuccessGreen = Color(0xFF66BB6A)

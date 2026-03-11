@@ -1,0 +1,37 @@
+package com.example.cia3mca.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+
+private val DarkTealColorScheme = darkColorScheme(
+    primary = GoldPrimary,
+    onPrimary = TextDark,
+    primaryContainer = GoldDark,
+    onPrimaryContainer = TextDark,
+    secondary = LightTeal,
+    onSecondary = TextWhite,
+    secondaryContainer = MediumTeal,
+    onSecondaryContainer = TextWhite,
+    tertiary = GoldLight,
+    onTertiary = TextDark,
+    background = BackgroundDark,
+    onBackground = TextWhite,
+    surface = SurfaceTeal,
+    onSurface = TextWhite,
+    surfaceVariant = DarkTeal,
+    onSurfaceVariant = TextGray,
+    error = ErrorRed,
+    onError = TextWhite
+)
+
+@Composable
+fun CIA3MCATheme(
+    content: @Composable () -> Unit
+) {
+    MaterialTheme(
+        colorScheme = DarkTealColorScheme,
+        typography = Typography,
+        content = content
+    )
+}
